@@ -24,7 +24,9 @@ const ALLOWED = {
   trophies: ['player'],
   'players/topscorers': ['league', 'season'],
   'players/topassists': ['league', 'season'],
-  'players/topyellowcards': ['league', 'season']
+  'players/topyellowcards': ['league', 'season'],
+  // catálogo de ligas: o site descobre sozinho os ids dos estaduais e da Copa Intercontinental
+  leagues: ['id', 'country', 'search', 'season', 'type', 'current']
 };
 
 const LIVE = new Set(['1H', 'HT', '2H', 'ET', 'BT', 'P', 'LIVE', 'INT', 'SUSP']);
@@ -79,6 +81,14 @@ module.exports = async (req, res) => {
       const wanted = new Set(String(q.leagues).split(',').map(s => s.trim()));
       response = response.filter(f => f.league && wanted.has(String(f.league.id)));
     }
+    // catálogo de ligas: só o essencial (id, nome, país e anos), sem a cobertura detalhada de cada temporada
+    if (endpoint === 'leagues' && Array.isArray(response)) {
+      response = response.map(x => ({
+        league: { id: x.league && x.league.id, name: x.league && x.league.name, type: x.league && x.league.type, logo: x.league && x.league.logo },
+        country: { name: x.country && x.country.name },
+        seasons: (x.seasons || []).map(y => ({ year: y.year, current: !!y.current, start: y.start, end: y.end }))
+      }));
+    }
 
     // Cache na rede da Vercel: todos os visitantes compartilham a mesma resposta,
     // então a API só é chamada de novo quando o tempo abaixo expira.
@@ -100,6 +110,7 @@ module.exports = async (req, res) => {
     else if (endpoint === 'players') ttl = params.get('league') ? 10800 : 43200;
     else if (endpoint === 'players/teams' || endpoint === 'players/profiles' || endpoint === 'players/seasons' || endpoint === 'transfers' || endpoint === 'trophies') ttl = 86400;
     else if (/^players\/top/.test(endpoint)) ttl = 21600;
+    else if (endpoint === 'leagues') ttl = 21600;
     else if (endpoint === 'fixtures') {
       const list = Array.isArray(response) ? response : [];
       const anyLive = list.some(f => f.fixture && f.fixture.status && LIVE.has(f.fixture.status.short));
