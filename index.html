@@ -2920,7 +2920,7 @@ const vizBlockHTML=(x,story)=>`${x.kick?`<div class="kick">${esc(x.kick)}</div>`
 const SBRAND=(right)=>`<div class="sn sbrand"><span class="sbr">${AV}<b>TEL<em>.</em>SCORE</b></span><span>${right}</span></div>`;
 
 /* ---- escudos e fotos nos posts ---- */
-const prox=u=>!u?'':/^https:\/\/media\.api-sports\.io\//.test(u)?'/api/logo?u='+encodeURIComponent(u):/^data:image\//.test(u)?u:'';
+const prox=u=>!u?'':estBadgeFor(u)||(/^https:\/\/media\.api-sports\.io\//.test(u)?'/api/logo?u='+encodeURIComponent(u):/^data:image\//.test(u)?u:'');
 const tCode=T=>T.short||(T.team&&T.team.short)||teamCode(T.name);
 const crestHTML=T=>{const u=prox(T.logo);return `<span class="mxc">${u?`<img src="${esc(u)}" alt="" crossorigin="anonymous">`:`<i>${esc(tCode(T))}</i>`}<b>${esc(tCode(T))}</b></span>`;};
 const mxHTML=c=>(c.vennMode||c.rankMode)&&c.T?`<div class="mx solo">${crestHTML(c.T)}</div>`:c.cmpMode?`<div class="mx cmpv">${['PA','PB'].map((k,i)=>`<span class="mxc mxp ${i?'b':'a'}"><img src="${esc(c[k].photo)}" alt="" crossorigin="anonymous"><b>${esc(c[k].name)}</b><small>${esc(c[k].team.name)}</small></span>`).join('<span class="mxs vs">VS</span>')}</div>`:c.teamMode&&c.T?`<div class="mx solo">${crestHTML(c.T)}</div>`:c.H&&c.A?`<div class="mx">${crestHTML(c.H)}${c.pre?`<span class="mxs num pre">${esc(c.kick||'')}</span>`:`<span class="mxs num">${c.H.goals}<em>×</em>${c.A.goals}</span>`}${crestHTML(c.A)}</div>`:'';
@@ -3197,6 +3197,15 @@ async function xlgLoad(){
  try{localStorage.setItem(XLG_K,JSON.stringify({t:Date.now(),list}));}catch(e){}
  return xlgApply(list);
 }
+// escudo dos estaduais: a imagem da API para alguns estaduais é o escudo de um clube (o Paulistão vinha com o do Paulista de Jundiaí),
+// então nesses o site usa um selo próprio com a sigla do estado
+const EST_UF={paulista:'SP',carioca:'RJ',mineiro:'MG',gaucho:'RS',paranaense:'PR',catarinense:'SC',baiano:'BA',pernambucano:'PE',cearense:'CE',goiano:'GO',paraense:'PA',alagoano:'AL',potiguar:'RN',paraibano:'PB',sergipano:'SE',maranhense:'MA',piauiense:'PI',amazonense:'AM',capixaba:'ES',brasiliense:'DF',sulmatogrossense:'MS',matogrossense:'MT',tocantinense:'TO',acreano:'AC',rondoniense:'RO',roraimense:'RR',amapaense:'AP'};
+const EST_BADGE={};
+// só onde a imagem da API está errada; os outros estaduais usam o logo da API
+const EST_BADGE_ONLY=new Set(['paulista']);
+function estBadge(id){const l=RLmap[id];const uf=l&&l.x&&EST_UF[String(l.x).slice(4)];if(!uf)return '';
+ return EST_BADGE[uf]||(EST_BADGE[uf]='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><path d="M32 3 L57 11 V31 C57 46 46 56 32 61 C18 56 7 46 7 31 V11 Z" fill="#E30613"/><path d="M32 8 L52 14.5 V31 C52 43 43.5 51 32 55.5 C20.5 51 12 43 12 31 V14.5 Z" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="2"/><text x="32" y="39" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-weight="800" font-size="21" fill="#fff">${uf}</text></svg>`));}
+function estBadgeFor(u){const m=/\/football\/leagues\/(\d+)\.png/.exec(String(u||''));if(!m)return '';try{const l=RLmap[+m[1]];return EST_LG.has(+m[1])&&l&&EST_BADGE_ONLY.has(String(l.x).slice(4))?estBadge(+m[1]):'';}catch(e){return '';}}
 // primeira fase dos estaduais: quem avança, quem cai
 const estZ=d=>{d=String(d||'');if(/relegat|rebaix/i.test(d))return 'z3';if(/quarter|semi|final|next round|knockout|advance|qualif|play-?off|promotion|classif/i.test(d))return 'z1';return '';};
 const CUP_INFO={848:{phase:'Fase de liga',fmt:'36 clubes numa tabela única, com 6 jogos cada. Do 1º ao 8º vão direto às oitavas; do 9º ao 24º disputam os playoffs.'},2:{phase:'Fase de liga',fmt:'36 clubes numa tabela única. Do 1º ao 8º vão direto às oitavas; do 9º ao 24º disputam os playoffs.'},3:{phase:'Fase de liga',fmt:'36 clubes numa tabela única. Do 1º ao 8º vão direto às oitavas; do 9º ao 24º disputam os playoffs.'},13:{phase:'Fase de grupos',fmt:'32 clubes em 8 grupos. Os dois primeiros de cada grupo vão às oitavas; o 3º cai para a Sul-Americana.'},11:{phase:'Fase de grupos',fmt:'32 clubes em 8 grupos. O 1º vai às oitavas; o 2º disputa os playoffs contra os terceiros da Libertadores.'}};
