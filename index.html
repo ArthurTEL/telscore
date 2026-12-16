@@ -363,6 +363,49 @@ svg.chart text{fill:var(--muted);font-family:var(--f-mono);font-size:10px}
 .field{display:grid;gap:8px}
 .field>label,.field .lbl{font-family:var(--f-mono);font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);display:flex;justify-content:space-between;gap:8px}
 .field select{width:100%}
+/* Estúdio: seletor em cartões (partida, liga, time) */
+.pk{display:grid;gap:10px}
+.pk-nav{display:grid;grid-template-columns:34px 1fr 34px;gap:6px;align-items:stretch}
+.pk-step{border-radius:var(--r-sm);border:1px solid var(--line);background:var(--surface2);color:var(--ink);cursor:pointer;font-size:18px;line-height:1;padding:0}
+.pk-step:hover:not(:disabled){border-color:var(--ink)}.pk-step:disabled{opacity:.35;cursor:default}
+.pk-it{display:grid;gap:7px;width:100%;text-align:left;padding:11px 13px;border-radius:var(--r-sm);border:1px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;cursor:pointer;position:relative;transition:border-color .15s,transform .15s}
+.pk-it:hover{border-color:var(--line2);transform:translateY(-1px)}
+.pk-it[aria-pressed="true"]{border-color:var(--red);box-shadow:inset 0 0 0 1px var(--red)}
+.pk-it.live{background:linear-gradient(100deg,var(--red-soft),transparent 65%),var(--surface)}
+.pk-cur{border-color:var(--line2)}
+.pk-list .pk-s{padding:9px 12px}
+.pk-swap{position:absolute;top:10px;right:12px;font-family:var(--f-mono);font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--red);display:flex;align-items:center;gap:4px}
+.pk-lg{display:flex;align-items:center;gap:6px;font-family:var(--f-mono);font-size:10px;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pk-cur .pk-lg{padding-right:64px}
+.pk-lg img{width:14px;height:14px;object-fit:contain;flex:none}
+.pk-lg .fav{color:var(--yellow);font-size:12px}
+.pk-row{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:8px}
+.pk-t{display:flex;align-items:center;gap:7px;min-width:0;font-weight:600;font-size:13px}
+.pk-t>span:not(.crest){overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.2;overflow-wrap:normal;word-break:normal;hyphens:auto;text-overflow:ellipsis}
+.pk-t.a{justify-content:flex-end;text-align:right}
+.pk-t .crest{width:24px;height:24px;font-size:7.5px}
+.pk-sc{font-family:var(--f-brand);font-size:18px;display:flex;gap:6px;font-weight:800}
+.pk-sc i{font-style:normal;color:var(--faint)}
+.pk-time{font-family:var(--f-mono);font-size:14px;font-weight:600}
+.pk-tag{display:inline-flex;align-items:center;gap:6px;font-family:var(--f-mono);font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.pk-tag.live{color:var(--red);font-weight:600}
+.pk-g{display:flex;align-items:center;gap:10px;min-width:0;font-weight:600;font-size:13.5px}
+.pk-g>span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pk-g img{width:26px;height:26px;object-fit:contain;flex:none}
+.pk-g .crest{width:26px;height:26px;font-size:8px}
+.pk-panel{border:1px solid var(--line2);border-radius:var(--r-md);background:var(--surface2);padding:12px;display:grid;gap:10px;animation:pkIn .18s ease-out}
+@keyframes pkIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+.pk-top{display:flex;gap:8px;align-items:center}
+.pk-top input{flex:1;min-width:0}
+.pk-f{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}.pk-f::-webkit-scrollbar{display:none}
+.pk-f .chip{white-space:nowrap;flex:none}
+.pk-f .chip small{opacity:.6;margin-left:4px}
+.pk-list{display:grid;gap:8px;max-height:min(58vh,460px);overflow:auto;overscroll-behavior:contain;padding:2px}
+.pk-h{font-family:var(--f-mono);font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin:6px 2px 0;display:flex;align-items:center;gap:6px}
+.pk-h:first-child{margin-top:0}
+.pk-empty{color:var(--muted);font-size:13px;padding:14px 4px;text-align:center}
+.pk-hint{font-size:11px;color:var(--faint);text-align:center}
+@media (prefers-reduced-motion: reduce){.pk-panel{animation:none}.pk-it{transition:none}}
 .fmt-list{display:grid;gap:12px;max-height:360px;overflow:auto;padding-right:4px}
 .fmt-cat{display:grid;gap:6px}
 .fmt-cat h4{font-size:11px;color:var(--faint);font-weight:600;letter-spacing:.04em}
@@ -1625,7 +1668,7 @@ body.gated{overflow:hidden}
         <div class="field" id="st-cmp-field" hidden></div>
         <div class="field" id="st-venn-field" hidden></div>
         <div class="field" id="st-rank-field" hidden></div>
-        <div class="field" id="st-match-field"><label for="st-match">Partida</label><select id="st-match"></select></div>
+        <div class="field" id="st-match-field"><label for="st-match">Partida</label><select id="st-match"></select><div class="pk" id="st-pick" hidden></div></div>
         <div class="field" id="st-focus-field"><label for="st-focus">Foco</label><select id="st-focus"></select></div>
         <div class="field" id="st-gopts" hidden><span class="lbl">Fundo dos gráficos</span><div class="seg" id="st-galbg"><button data-galbg="dark">Escuro</button><button data-galbg="light">Claro</button></div><span class="lbl" style="margin-top:12px">Título em cima do gráfico</span><div class="seg" id="st-galtit"><button data-galtit="1">Com título</button><button data-galtit="0">Só o gráfico</button></div><small class="cmp-note">Cada gráfico sai em PNG, em alta resolução, com o crédito dos dados no rodapé.</small></div>
         <div class="field"><label for="st-search">Formato <span id="fmt-count"></span></label><input type="search" id="st-search" placeholder="Buscar: xG, quiz, árbitro, scout..."><div class="seg st-phase" id="st-phase" role="group" aria-label="Fase da copa" hidden></div><div class="fmt-list" id="st-formats"></div></div>
@@ -5606,7 +5649,66 @@ const RTONES=TONES.map(t=>{
 /* ---------- interface ---------- */
 // avisos de carregando/erro do Estúdio: aparecem na prévia dos posts e, no modo Gráficos, na galeria
 const stOut={set innerHTML(h){const p=$('#st-preview');if(p)p.innerHTML=h;if(typeof GAL!=='undefined'&&GAL.mode==='graf'){const g=$('#st-gal');if(g)g.innerHTML=h;}}};
+/* ---------- Estúdio: escolha em cartões (partida, liga ou time), com busca, filtros e setas ---------- */
+const PK={open:false,q:'',f:'all',src:''};
+const pkDay=d=>{const t=new Date(NOW());const y=new Date(t);y.setDate(t.getDate()-1);const a=new Date(t);a.setDate(t.getDate()+1);const k=ymd(d);return k===ymd(t)?'hoje':k===ymd(y)?'ontem':k===ymd(a)?'amanhã':shortDate(d);};
+function pkItems(src){
+ if(src==='api'){const t0=ymd(NOW());
+  const it=(RS.list||[]).map(f=>{const st=rStatus(f),d=new Date(f.fixture.date);const fav=FAV.times.has(f.teams.home.id)||FAV.times.has(f.teams.away.id);
+   const sec=st.k==='live'?'live':ymd(d)===t0?'hoje':st.k==='pre'?'prox':'enc';
+   return {v:String(f.fixture.id),f,st,d,fav,sec,q:norm([f.teams.home.name,f.teams.away.name,lgName(f),lgShort(f)].join(' '))};});
+  const o={live:0,hoje:1,enc:2,prox:3};
+  return it.sort((a,b)=>o[a.sec]-o[b.sec]||(a.sec==='enc'?b.d-a.d:a.d-b.d));}
+ return [...$('#st-match').querySelectorAll('option')].map(op=>{const g=op.parentNode&&op.parentNode.tagName==='OPTGROUP'?op.parentNode.label:'';return {v:op.value,t:op.textContent,g,q:norm(op.textContent+' '+g)};});
+}
+function pkCard(src,x,cur){
+ const press=`aria-pressed="${x.v===String(RS.key)}"`;
+ if(src==='api'){const f=x.f,st=x.st,live=st.k==='live',pre=st.k==='pre';
+  const sc=pre?`<b class="pk-time">${hhmm(x.d)}</b>`:`<b class="pk-sc num">${f.goals.home??0}<i>–</i>${f.goals.away??0}</b>`;
+  const tag=live?`<span class="pk-tag live"><span class="dot pulse"></span>Ao vivo · ${esc(st.label)}</span>`:pre?`<span class="pk-tag">${esc(pkDay(x.d))} · pré-jogo</span>`:`<span class="pk-tag">${esc(pkDay(x.d))}${st.label!=='Encerrado'?' · '+esc(st.label.toLowerCase()):''} · pós-jogo</span>`;
+  return `<button type="button" class="pk-it${live?' live':''}${cur?' pk-cur':''}" ${cur?'data-pkopen':`data-pkv="${esc(x.v)}" ${press}`}>${cur?'<span class="pk-swap">Trocar ▾</span>':''}<span class="pk-lg">${x.fav?'<span class="fav" title="Seu time">★</span>':''}<img src="${esc(imgUrl(f.league.logo))}" alt="" loading="lazy" onerror="this.remove()">${esc(lgShort(f))}${f.league.round?' · '+esc(roundTxt(f.league.round)):''}</span><span class="pk-row"><span class="pk-t">${rCrest(f.teams.home)}<span>${esc(f.teams.home.name)}</span></span>${sc}<span class="pk-t a"><span>${esc(f.teams.away.name)}</span>${rCrest(f.teams.away)}</span></span>${tag}</button>`;}
+ const logo=src==='tab'?`<img src="${esc(imgUrl(`https://media.api-sports.io/football/leagues/${x.v}.png`))}" alt="" loading="lazy" onerror="this.remove()">`:src==='time'&&/^\d+$/.test(x.v)?rCrest({name:x.t.replace(/^\d+º\S*\s*·\s*/,''),logo:teamLogo(x.v)}):'';
+ return `<button type="button" class="pk-it pk-s${cur?' pk-cur':''}" ${cur?'data-pkopen':`data-pkv="${esc(x.v)}" ${press}`}>${cur?'<span class="pk-swap">Trocar ▾</span>':''}${x.g&&cur?`<span class="pk-lg">${esc(x.g)}</span>`:''}<span class="pk-g">${logo}<span>${esc(x.t)}</span></span></button>`;
+}
+function pkFilters(src,items){
+ if(src==='api'){const n=k=>items.filter(x=>k==='fav'?x.fav:x.sec===k).length;
+  return [['all','Tudo',items.length],['live','Ao vivo',n('live')],['hoje','Hoje',n('hoje')],['enc','Encerrados',n('enc')],['prox','Próximos',n('prox')],['fav','Meus times',n('fav')]].filter(([k,,c])=>k==='all'||c>0);}
+ const gs=[...new Set(items.map(x=>x.g).filter(Boolean))];return gs.length>1?[['all','Tudo',items.length],...gs.map(g=>[g,g,items.filter(x=>x.g===g).length])]:[];
+}
+function pkListHTML(src,items){
+ const q=norm(PK.q);let L=items.filter(x=>(!q||q.split(' ').every(w=>x.q.includes(w))));
+ if(PK.f!=='all')L=L.filter(x=>src==='api'?(PK.f==='fav'?x.fav:x.sec===PK.f):x.g===PK.f);
+ if(!L.length)return `<div class="pk-empty">Nada encontrado${PK.q?` para “${esc(PK.q)}”`:''}.</div>`;
+ const H={live:'<span class="dot pulse"></span>Ao vivo agora',hoje:'Hoje',enc:'Encerrados',prox:'Próximos jogos'};let last=null;
+ return L.slice(0,150).map(x=>{const k=src==='api'?x.sec:x.g;const h=k!==last&&(src==='api'?H[k]:k)?`<div class="pk-h">${src==='api'?H[k]:esc(k)}</div>`:'';last=k;return h+pkCard(src,x,false);}).join('');
+}
+function stPickRender(src){
+ const box=$('#st-pick'),sel=$('#st-match');if(!box||!sel)return;
+ if(!rsOn()||!['api','tab','time','sb'].includes(src)){box.hidden=true;sel.hidden=false;return;}
+ if(PK.src!==src){PK.src=src;PK.q='';PK.f='all';PK.open=false;}
+ sel.hidden=true;box.hidden=false;
+ const items=pkItems(src);if(!items.length){box.innerHTML='';return;}
+ const i=Math.max(0,items.findIndex(x=>x.v===String(RS.key)));const cur=items[i];
+ const ph={api:'Buscar time ou campeonato',tab:'Buscar liga',time:'Buscar time',sb:'Buscar partida'}[src];
+ const nav=`<div class="pk-nav"><button type="button" class="pk-step" data-pkstep="-1" ${i<=0?'disabled':''} aria-label="Anterior">‹</button>${pkCard(src,cur,true)}<button type="button" class="pk-step" data-pkstep="1" ${i>=items.length-1?'disabled':''} aria-label="Próximo">›</button></div>`;
+ if(!PK.open){box.innerHTML=nav;return;}
+ const F=pkFilters(src,items);if(PK.f!=='all'&&!F.some(([k])=>k===PK.f))PK.f='all';
+ box.innerHTML=`<div class="pk-panel" role="dialog" aria-label="Escolher"><div class="pk-top"><input type="search" id="pk-q" placeholder="${ph}" value="${esc(PK.q)}" autocomplete="off"><button type="button" class="btn sm" data-pkclose>Fechar</button></div>${F.length?`<div class="pk-f">${F.map(([k,l,c])=>`<button type="button" class="chip" aria-pressed="${PK.f===k}" data-pkf="${esc(k)}">${esc(l)}<small>${c}</small></button>`).join('')}</div>`:''}<div class="pk-list" id="pk-list">${pkListHTML(src,items)}</div><div class="pk-hint">Digite e aperte Enter para escolher o primeiro resultado · Esc fecha</div></div>`;
+}
+function pkChoose(v){const sel=$('#st-match');PK.open=false;PK.q='';if(String(RS.key)===String(v)){stPickRender(PK.src);return;}sel.value=v;RS.key=String(v);stPickRender(PK.src);sel.dispatchEvent(new Event('change',{bubbles:true}));}
+function pkWire(){const box=$('#st-pick');if(!box||box.dataset.w)return;box.dataset.w='1';
+ box.addEventListener('click',e=>{const t=e.target.closest('[data-pkopen],[data-pkv],[data-pkf],[data-pkstep],[data-pkclose]');if(!t)return;
+  if(t.dataset.pkopen!=null){PK.open=true;stPickRender(PK.src);const q=$('#pk-q');if(q&&matchMedia('(hover:hover)').matches)q.focus();const a=box.querySelector('.pk-list [aria-pressed="true"]');if(a)a.scrollIntoView({block:'nearest'});return;}
+  if(t.dataset.pkclose!=null){PK.open=false;stPickRender(PK.src);return;}
+  if(t.dataset.pkf!=null){PK.f=t.dataset.pkf;stPickRender(PK.src);return;}
+  if(t.dataset.pkstep){const it=pkItems(PK.src);const i=it.findIndex(x=>x.v===String(RS.key));const n=it[i+(+t.dataset.pkstep)];if(n)pkChoose(n.v);return;}
+  if(t.dataset.pkv!=null)pkChoose(t.dataset.pkv);});
+ box.addEventListener('input',e=>{if(e.target.id!=='pk-q')return;PK.q=e.target.value;const l=$('#pk-list');if(l)l.innerHTML=pkListHTML(PK.src,pkItems(PK.src));});
+ box.addEventListener('keydown',e=>{if(e.key==='Escape'){PK.open=false;stPickRender(PK.src);return;}if(e.key==='Enter'&&e.target.id==='pk-q'){e.preventDefault();const b=box.querySelector('.pk-list [data-pkv]');if(b)pkChoose(b.dataset.pkv);}});
+ document.addEventListener('click',e=>{if(PK.open&&!e.target.closest('#st-pick')&&document.body.contains(e.target)){PK.open=false;stPickRender(PK.src);}});
+}
 async function renderStudioReal(){
+ pkWire();
  const src=rsSrc();
  const seg=$('#st-src');seg.hidden=!REAL.on;
  seg.innerHTML=[...(REAL.on?[['api','Jogos'],['tab','Tabelas'],['time','Times'],['cmp','Jogadores'],['venn','Diagrama'],['rank','Rankings']]:[]),...(SB.on?[['sb','Arquivo histórico']]:[])].map(([k,l])=>`<button aria-pressed="${src===k}" data-stsrc="${k}">${l}</button>`).join('');
@@ -5615,13 +5717,13 @@ async function renderStudioReal(){
  $('#st-tlg-field').hidden=src!=='time';
  $('#st-cmp-field').hidden=src!=='cmp';$('#st-venn-field').hidden=src!=='venn';$('#st-rank-field').hidden=src!=='rank';$('#st-match-field').hidden=src==='cmp'||src==='venn'||src==='rank';
  const cs=$('#st-comp');$('#st-comp-field').hidden=src!=='sb';
- const sel=$('#st-match');
+ const sel=$('#st-match');if(rsOn()&&['api','tab','time','sb'].includes(src)){sel.hidden=true;const pb=$('#st-pick');if(pb&&PK.src!==src){pb.hidden=false;pb.innerHTML='';}}
  stOut.innerHTML=`<p style="color:var(--muted);margin:0">${src==='cmp'?'Carregando jogadores…':src==='time'?'Carregando times…':'Carregando partidas…'}</p>`;
  try{
   if(src==='cmp'){await cmpRender();}
   else if(src==='venn'){await vennRender();}
   else if(src==='rank'){await rankRender();}
-  else if(src==='tab'){const L=RL.map(l=>l.id).filter(id=>TABLE_LG.includes(id)||KO_LG.has(id));if(!RS.key||!L.includes(+RS.key))RS.key=String(L.includes(REAL.lgTab)?REAL.lgTab:L[0]);sel.innerHTML=LG_GROUPS.map(g=>{const ids=L.filter(id=>lgGroupOf(id)===g.k);return ids.length?`<optgroup label="${esc(g.l)}">${ids.map(id=>`<option value="${id}">${esc(RLmap[id].name)} ${esc(seasonLabel(id))}</option>`).join('')}</optgroup>`:'';}).join('');sel.value=RS.key;}
+  else if(src==='tab'){const L=RL.map(l=>l.id).filter(id=>TABLE_LG.includes(id)||KO_LG.has(id));if(!RS.key||!L.includes(+RS.key))RS.key=String(L.includes(REAL.lgTab)?REAL.lgTab:L[0]);sel.innerHTML=LG_GROUPS.map(g=>{const ids=L.filter(id=>lgGroupOf(id)===g.k);return ids.length?`<optgroup label="${esc(g.l)}">${ids.map(id=>`<option value="${id}">${esc(RLmap[id].name)} ${esc(seasonLabel(id))}</option>`).join('')}</optgroup>`:'';}).join('');sel.value=RS.key;stPickRender(src);}
   else if(src==='time'){
    // times: os seus favoritos primeiro, depois os times da liga escolhida (pela ordem da tabela)
    const LS=RL.map(l=>l.id).filter(id=>TABLE_LG.includes(id)&&RLmap[id].g!=='sel');const tl=$('#st-tlg');
@@ -5634,7 +5736,7 @@ async function renderStudioReal(){
    if(!RS.key||RS.key==='undefined'){sel.innerHTML='';RS.key=null;stOut.innerHTML='<div class="empty">Não foi possível carregar os times desta liga agora. Escolha outra liga ou tente de novo em instantes.</div>';$('#st-raw').value='';return;}
    const known=new Set([...fav.map(t=>t.id),...tms.map(t=>t.id)]);
    sel.innerHTML=(!known.has(+RS.key)?`<optgroup label="Time escolhido"><option value="${esc(RS.key)}">${esc(RS.tname||'Time escolhido')}</option></optgroup>`:'')+(fav.length?`<optgroup label="Seus times">${fav.map(t=>`<option value="${t.id}">${esc(t.nome)}</option>`).join('')}</optgroup>`:'')+(tms.length?`<optgroup label="${esc(RLmap[+RS.tlg].name)}">${tms.map(t=>`<option value="${t.id}">${t.rank}º${t.grp?' '+esc(t.grp):''} · ${esc(t.name)}</option>`).join('')}</optgroup>`:'');
-   sel.value=RS.key;
+   sel.value=RS.key;stPickRender(src);
   }
   else if(src==='api'){
    const days=await Promise.allSettled([6,5,4,3,2,1,0,-1,-2,-3,-4,-5,-6].map(o=>rDay(o)));
@@ -5648,7 +5750,7 @@ async function renderStudioReal(){
    const optP=f=>`<option value="${f.fixture.id}">${esc(f.teams.home.name)} ${f.goals.home}×${f.goals.away} ${esc(f.teams.away.name)} · ${rStatus(f).k==='live'?'ao vivo':shortDate(new Date(f.fixture.date))}</option>`;
    const optN=f=>`<option value="${f.fixture.id}">${esc(f.teams.home.name)} × ${esc(f.teams.away.name)} · ${dl(f)} ${hhmm(new Date(f.fixture.date))}</option>`;
    sel.innerHTML=(next.length?`<optgroup label="Próximos jogos (pré-jogo)">${next.map(optN).join('')}</optgroup>`:'')+(played.length?`<optgroup label="Ao vivo e encerrados">${played.map(optP).join('')}</optgroup>`:'');
-   sel.value=RS.key;
+   sel.value=RS.key;stPickRender(src);
   }else{
    if(!cs.options.length){const lab=$('#lab-comp');if(!lab.options.length)applySB();cs.innerHTML=$('#lab-comp').innerHTML;}
    if(!RS.comp)RS.comp=SB.comp;cs.value=RS.comp;
@@ -5657,7 +5759,7 @@ async function renderStudioReal(){
    RS.list=ms;
    if(!RS.key||!ms.some(m=>String(m.id)===RS.key))RS.key=String(ms[0].id);
    sel.innerHTML=ms.map(m=>`<option value="${m.id}">${esc(m.home)} ${m.hs}×${m.as} ${esc(m.away)} · ${esc(STAGE_PT[m.stage]||m.stage||'')} · ${esc(String(m.date).split('-').reverse().join('/'))}</option>`).join('');
-   sel.value=RS.key;
+   sel.value=RS.key;stPickRender(src);
   }
  }catch(e){stOut.innerHTML=`<div class="empty">Não foi possível carregar as partidas. ${esc(e.message)}</div>`;return;}
  await loadStudioMatch();
