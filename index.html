@@ -514,6 +514,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:16px 24px;justify-content:space-bet
 .story .pp{width:90px;height:90px;margin-top:12px}
 .cz.z1 td.pos span{background:var(--red);color:#fff}
 .cz.z2 td.pos span{background:var(--ink);color:var(--bg)}
+.cz.z3 td.pos span{background:transparent;color:var(--red);box-shadow:inset 0 0 0 1.5px var(--red)}
 .grp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,400px),1fr));gap:16px}
 .grp .tbl td,.grp .tbl th{padding:7px 6px}
 .grp .tmc .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:150px;display:inline-block}
@@ -3032,6 +3033,8 @@ const RL=[
  {id:71,name:'Brasileirão Série A',short:'Brasileirão',sa:true,g:'br'},
  {id:72,name:'Brasileirão Série B',short:'Série B',sa:true,g:'br'},
  {id:73,name:'Copa do Brasil',short:'Copa do Brasil',sa:true,g:'br'},
+ // Copa Intercontinental da FIFA: o id é conferido pela API ao abrir o site (xlgLoad)
+ {id:1168,name:'Copa Intercontinental da FIFA',short:'Intercontinental',sa:true,cur:2026,g:'copas',x:'ic'},
  {id:13,name:'Copa Libertadores',short:'Libertadores',sa:true,g:'copas'},
  {id:11,name:'Copa Sul-Americana',short:'Sul-Americana',sa:true,g:'copas'},
  {id:2,name:'Champions League',short:'Champions',g:'copas'},
@@ -3069,11 +3072,11 @@ const RL=[
  {id:4,name:'Eurocopa',short:'Eurocopa',sa:true,cur:2024,g:'sel'}
 ];
 // grupos para organizar as ligas no site (aba Ligas, menu Mais e seletores)
-const LG_GROUPS=[{k:'br',l:'Brasil'},{k:'copas',l:'Copas'},{k:'eu',l:'Europa'},{k:'eu2',l:'Mais Europa'},{k:'euc',l:'Copas nacionais da Europa'},{k:'sa',l:'América do Sul'},{k:'div2',l:'Segundas divisões'},{k:'sel',l:'Seleções'}];
+const LG_GROUPS=[{k:'br',l:'Brasil'},{k:'est',l:'Estaduais'},{k:'copas',l:'Copas'},{k:'eu',l:'Europa'},{k:'eu2',l:'Mais Europa'},{k:'euc',l:'Copas nacionais da Europa'},{k:'sa',l:'América do Sul'},{k:'div2',l:'Segundas divisões'},{k:'sel',l:'Seleções'}];
 const RLmap=Object.fromEntries(RL.map(l=>[l.id,l]));
 // ligas com tabela (a Copa do Brasil é só mata-mata)
 // copas só de mata-mata (sem tabela de classificação)
-const KO_LG=new Set([73,45,48,143,137,81,66,96,97,90,10]);
+const KO_LG=new Set([73,45,48,143,137,81,66,96,97,90,10,1168]);
 const TABLE_LG=RL.filter(l=>!KO_LG.has(l.id)).map(l=>l.id);
 const LIGAS_TAB=RL.map(l=>l.id); // aba Ligas: tabelas e também as copas em mata-mata
 const lgGroupOf=id=>(RLmap[id]||{}).g||'br';
@@ -3151,15 +3154,60 @@ function rStatus(f){
 }
 /* ================= COPAS: Champions, Europa League, Libertadores, Sul-Americana ================= */
 const CUPS=new Set([2,3,13,11,848,5,1,9,4]);
+/* ===== Ligas descobertas pela API: estaduais do Brasil e Copa Intercontinental =====
+   O site pergunta à API-Football quais são os ids (endpoint leagues) e guarda a lista no aparelho por 6 h.
+   Os estaduais entram como copas (primeira fase + mata-mata) e ficam fora dos números de jogador. */
+const EST_LG=new Set();
+const EST_ORD=['paulista','carioca','mineiro','gaucho','paranaense','catarinense','baiano','pernambucano','cearense','goiano','paraense','alagoano','potiguar','paraibano','sergipano','maranhense','piauiense','amazonense','capixaba','brasiliense','sulmatogrossense','matogrossense','tocantinense','acreano','rondoniense','roraimense','amapaense'];
+const EST_NM={paulista:['Campeonato Paulista','Paulistão'],carioca:['Campeonato Carioca','Carioca'],mineiro:['Campeonato Mineiro','Mineiro'],gaucho:['Campeonato Gaúcho','Gauchão'],paranaense:['Campeonato Paranaense','Paranaense'],catarinense:['Campeonato Catarinense','Catarinense'],baiano:['Campeonato Baiano','Baianão'],pernambucano:['Campeonato Pernambucano','Pernambucano'],cearense:['Campeonato Cearense','Cearense'],goiano:['Campeonato Goiano','Goianão'],paraense:['Campeonato Paraense','Parazão'],alagoano:['Campeonato Alagoano','Alagoano'],potiguar:['Campeonato Potiguar','Potiguar'],paraibano:['Campeonato Paraibano','Paraibano'],sergipano:['Campeonato Sergipano','Sergipano'],maranhense:['Campeonato Maranhense','Maranhense'],piauiense:['Campeonato Piauiense','Piauiense'],amazonense:['Campeonato Amazonense','Amazonense'],capixaba:['Campeonato Capixaba','Capixaba'],brasiliense:['Campeonato Brasiliense','Candangão'],sulmatogrossense:['Campeonato Sul-Mato-Grossense','Sul-Mato-Grossense'],matogrossense:['Campeonato Mato-Grossense','Mato-Grossense'],tocantinense:['Campeonato Tocantinense','Tocantinense'],acreano:['Campeonato Acreano','Acreano'],rondoniense:['Campeonato Rondoniense','Rondoniense'],roraimense:['Campeonato Roraimense','Roraimense'],amapaense:['Campeonato Amapaense','Amapaense']};
+const estKey=n=>{const b=norm(n).replace(/[\s-]+/g,'');return EST_ORD.find(k=>b.startsWith(k))||null;};
+// só a elite de cada estado: fora feminino, base, segunda divisão, copas e supercopas
+const EST_SKIP=/women|femin|u-?\d{2}\b|sub-?\d{2}|youth|j[uú]nior|copa|cup|super|recopa|ta[cç]a|torneio|trof|seletiva|segunda|s[eé]rie\s*[b-d]\b|-\s*(a?[2-9]|b\d?|c|d)\s*$|\b(a[2-9]|b[12])\b/i;
+const xlgSeason=L=>{const Y=NOW().getFullYear();const ys=(L.seasons||[]).map(y=>+y.year).filter(y=>y&&y<=Y+1);return ys.length?Math.max(...ys):null;};
+function xlgPick(br,ic){
+ const out=[];const best=new Map();
+ (br||[]).forEach(L=>{const lg=L.league||{};if(!lg.id||(L.country&&L.country.name&&L.country.name!=='Brazil'))return;const nm=String(lg.name||'');if(EST_SKIP.test(nm))return;const k=estKey(nm);if(!k)return;const cur=xlgSeason(L);if(!cur||cur<NOW().getFullYear()-1)return;
+  const sc=(/-\s*a?1\s*$/i.test(nm)?2:/-/.test(nm)?0:1)*10000+cur*2-nm.length/100;const o=best.get(k);if(!o||sc>o.sc)best.set(k,{sc,id:lg.id,cur});});
+ EST_ORD.forEach(k=>{const b=best.get(k);if(b)out.push({id:b.id,name:EST_NM[k][0],short:EST_NM[k][1],sa:true,cur:b.cur,g:'est',x:'est:'+k});});
+ const ics=(ic||[]).filter(L=>L.league&&/intercontinental/i.test(L.league.name||'')).map(L=>({L,cur:xlgSeason(L),fifa:/fifa/i.test(L.league.name||'')})).filter(o=>o.cur&&o.cur>=NOW().getFullYear()-1).sort((a,b)=>(b.fifa-a.fifa)||(b.cur-a.cur));
+ if(ics[0])out.push({id:ics[0].L.league.id,name:'Copa Intercontinental da FIFA',short:'Intercontinental',sa:true,cur:ics[0].cur,g:'copas',x:'ic'});
+ return out;
+}
+function xlgApply(list){
+ let ch=false;
+ (list||[]).forEach(e=>{if(!e||!e.id||!e.x)return;
+  const i=RL.findIndex(l=>l.x===e.x);
+  if(i>=0){const o=RL[i];if(o.id===e.id&&o.cur===e.cur&&o.name===e.name)return;[KO_LG,CUPS,EST_LG].forEach(S=>S.delete(o.id));RL.splice(i,1);ch=true;}
+  if(RL.some(l=>l.id===e.id))return;
+  let at;if(e.x==='ic')at=RL.findIndex(l=>l.id===73)+1;
+  else{at=0;const me=EST_ORD.indexOf(e.x.slice(4));RL.forEach((l,j)=>{if((l.g==='br'&&!l.x)||l.x==='ic'||(l.g==='est'&&EST_ORD.indexOf(String(l.x).slice(4))<me))at=j+1;});}
+  RL.splice(at,0,{...e});ch=true;
+  if(e.x==='ic')KO_LG.add(e.id);else{CUPS.add(e.id);EST_LG.add(e.id);}
+ });
+ if(ch){Object.keys(RLmap).forEach(k=>delete RLmap[k]);RL.forEach(l=>{RLmap[l.id]=l;});
+  TABLE_LG.length=0;TABLE_LG.push(...RL.filter(l=>!KO_LG.has(l.id)).map(l=>l.id));LIGAS_TAB.length=0;LIGAS_TAB.push(...RL.map(l=>l.id));}
+ return ch;
+}
+const XLG_K='telscore:xlg:v1';
+function xlgCached(){try{const c=JSON.parse(localStorage.getItem(XLG_K)||'null');if(c&&Array.isArray(c.list))return c;}catch(e){}return null;}
+async function xlgLoad(){
+ const [br,ic]=await Promise.all([apiGet('leagues',{country:'Brazil'},21600000).catch(()=>null),apiGet('leagues',{search:'intercontinental'},21600000).catch(()=>null)]);
+ if(!br&&!ic)return false;
+ const list=xlgPick(br,ic);if(!list.length)return false;
+ try{localStorage.setItem(XLG_K,JSON.stringify({t:Date.now(),list}));}catch(e){}
+ return xlgApply(list);
+}
+// primeira fase dos estaduais: quem avança, quem cai
+const estZ=d=>{d=String(d||'');if(/relegat|rebaix/i.test(d))return 'z3';if(/quarter|semi|final|next round|knockout|advance|qualif|play-?off|promotion|classif/i.test(d))return 'z1';return '';};
 const CUP_INFO={848:{phase:'Fase de liga',fmt:'36 clubes numa tabela única, com 6 jogos cada. Do 1º ao 8º vão direto às oitavas; do 9º ao 24º disputam os playoffs.'},2:{phase:'Fase de liga',fmt:'36 clubes numa tabela única. Do 1º ao 8º vão direto às oitavas; do 9º ao 24º disputam os playoffs.'},3:{phase:'Fase de liga',fmt:'36 clubes numa tabela única. Do 1º ao 8º vão direto às oitavas; do 9º ao 24º disputam os playoffs.'},13:{phase:'Fase de grupos',fmt:'32 clubes em 8 grupos. Os dois primeiros de cada grupo vão às oitavas; o 3º cai para a Sul-Americana.'},11:{phase:'Fase de grupos',fmt:'32 clubes em 8 grupos. O 1º vai às oitavas; o 2º disputa os playoffs contra os terceiros da Libertadores.'}};
 const KO_RX=/Round of|Quarter|Semi|^Final|Play-?offs|Knockout|8th Finals|Preliminary|Qualifying|\d(st|nd|rd|th) Round/i;
 async function renderCupReal(id,quiet){
- const L=RLmap[id],info=CUP_INFO[id]||{};
+ const L=RLmap[id],info=CUP_INFO[id]||(EST_LG.has(id)?{phase:'Primeira fase',fmt:'Primeira fase e mata-mata. Na tabela, em vermelho quem está se classificando; com contorno, quem está caindo.'}:{});
  $('.lg-layout').hidden=true;const box=$('#lg-cup');box.hidden=false;
  $('#lg-desc').textContent=`Temporada ${seasonLabel(id)}. ${info.fmt||''}`;
  const KO=KO_LG.has(id);
  if(KO)$('#lg-desc').textContent=`Temporada ${seasonLabel(id)}. ${id===10?'Jogos das seleções mês a mês. Toque em um jogo para abrir a Central.':'Copa em mata-mata: quem perde, sai. Escolha a fase para ver os confrontos.'}`;
- const tab=KO?'mata':(REAL.cupTab||(L.sa&&NOW().getMonth()>=6?'mata':'tabela'));REAL.cupTab=tab;
+ const tab=KO?'mata':(REAL.cupTab||(EST_LG.has(id)?'tabela':L.sa&&NOW().getMonth()>=6?'mata':'tabela'));REAL.cupTab=tab;
  if(KO){if(!(quiet&&$('#cup-body')&&box.dataset.cup===String(id)))box.innerHTML=`<div class="pd-bar" style="margin-top:0"><div class="chips" id="ko-rounds"></div>${id===10?'':`<button class="btn sm" data-cuppost="${id}">Gerar post do mata-mata</button>`}</div><div id="cup-body"><div class="empty">Carregando…</div></div>`;}
  else if(!(quiet&&$('#cup-body')&&box.dataset.cup===String(id)))box.innerHTML=`<div class="pd-bar" style="margin-top:0"><div class="seg" id="cup-tabs">${[['tabela',info.phase||'Tabela'],['mata','Mata-mata']].map(([k,l])=>`<button aria-pressed="${tab===k}" data-cuptab="${k}">${l}</button>`).join('')}</div><button class="btn sm" data-cuppost="${id}">${tab==='mata'?'Gerar post do mata-mata':'Gerar post da tabela'}</button></div><div id="cup-body"><div class="empty">Carregando…</div></div>`;
  box.dataset.cup=String(id);
@@ -3172,15 +3220,15 @@ async function renderCupReal(id,quiet){
   groups=groups.filter(g=>g&&g.length);let anyLive=false;groups=groups.map(g=>{const x=applyLive(g,lv);if(x.on)anyLive=true;return x.rows;});REAL.lgLive=anyLive;
   if(!groups.length){body.innerHTML=`<div class="empty">A ${esc(info.phase||'tabela').toLowerCase()} desta temporada ainda não está disponível. Veja o <button class="btn sm" data-cuptab="mata">Mata-mata</button></div>`;return;}
   const fm=s=>String(s||'').split('').slice(-5).map(c=>({W:'V',D:'E',L:'D'}[c]||c));
-  if(groups.length===1&&groups[0].length>12){
+  if(groups.length===1&&groups[0].length>12&&!EST_LG.has(id)){
    const rows=groups[0];
    body.innerHTML=(anyLive?LIVE_NOTE:'')+`<div class="card"><div class="tbl-wrap"><table class="tbl"><thead><tr><th class="l">#</th><th class="l">Clube</th><th>Pts</th><th>J</th><th>V</th><th>E</th><th>D</th><th>GP</th><th>GC</th><th>SG</th><th class="l">Últimos 5</th></tr></thead><tbody>${rows.map(r=>{const z=r.rank<=8?'z1':r.rank<=24?'z2':'';return `<tr class="cz ${z}" title="${esc(r.description||'')}"><td class="pos l"><span>${r.rank}</span></td><td class="l"><span class="tmc tlink" data-team="${r.team.id}" role="link" tabindex="0">${rCrest(r.team)}${esc(r.team.name)}${liveCell(r)}</span></td><td class="pts">${r.points}</td><td>${r.all.played}</td><td>${r.all.win}</td><td>${r.all.draw}</td><td>${r.all.lose}</td><td>${r.all.goals.for}</td><td>${r.all.goals.against}</td><td>${r.goalsDiff>0?'+':''}${r.goalsDiff}</td><td class="l"><span class="form">${fm(r.form).map(x=>`<i class="${x}">${x}</i>`).join('')}</span></td></tr>`;}).join('')}</tbody></table></div>
    <div class="legend"><span><i style="background:var(--red)"></i>Oitavas de final direto (1º ao 8º)</span><span><i style="background:var(--ink)"></i>Playoffs (9º ao 24º)</span><span><i style="background:var(--line2)"></i>Eliminados</span></div></div>`;
   }else{
    const name=g=>{const n=String(g[0]&&g[0].group||'');return /Group\s*\w+\s*$/i.test(n)?n.replace(/^.*Group\s*/i,'Grupo '):grpName(g);};
    const lib=id===13;
-   body.innerHTML=(anyLive?LIVE_NOTE:'')+`<div class="grp-grid">${groups.map(g=>`<div class="card grp"><div class="card-h" style="margin-bottom:8px"><h3>${esc(name(g)||'Grupo')}</h3></div><div class="tbl-wrap"><table class="tbl"><thead><tr><th class="l">#</th><th class="l">Clube</th><th>Pts</th><th>J</th><th>V</th><th>E</th><th>D</th><th>SG</th></tr></thead><tbody>${g.map(r=>{const z=id===13?(r.rank<=2?'z1':r.rank===3?'z2':''):(r.rank===1?'z1':r.rank===2?'z2':'');return `<tr class="cz ${z}" title="${esc(r.description||'')}"><td class="pos l"><span>${r.rank}</span></td><td class="l"><span class="tmc tlink" data-team="${r.team.id}" role="link" tabindex="0">${rCrest(r.team)}<span class="nm" title="${esc(r.team.name)}">${esc(r.team.name)}</span>${liveCell(r)}</span></td><td class="pts">${r.points}</td><td>${r.all.played}</td><td>${r.all.win}</td><td>${r.all.draw}</td><td>${r.all.lose}</td><td>${r.goalsDiff>0?'+':''}${r.goalsDiff}</td></tr>`;}).join('')}</tbody></table></div></div>`).join('')}</div>
-   <div class="legend"><span><i style="background:var(--red)"></i>${lib?'Oitavas de final (1º e 2º)':'Oitavas de final (1º)'}</span><span><i style="background:var(--ink)"></i>${lib?'Vai para a Sul-Americana (3º)':'Playoffs (2º)'}</span><span><i style="background:var(--line2)"></i>Eliminados</span></div>`;
+   body.innerHTML=(anyLive?LIVE_NOTE:'')+`<div class="grp-grid">${groups.map(g=>`<div class="card grp"><div class="card-h" style="margin-bottom:8px"><h3>${esc(name(g)||'Grupo')}</h3></div><div class="tbl-wrap"><table class="tbl"><thead><tr><th class="l">#</th><th class="l">Clube</th><th>Pts</th><th>J</th><th>V</th><th>E</th><th>D</th><th>SG</th></tr></thead><tbody>${g.map(r=>{const z=EST_LG.has(id)?estZ(r.description):id===13?(r.rank<=2?'z1':r.rank===3?'z2':''):(r.rank===1?'z1':r.rank===2?'z2':'');return `<tr class="cz ${z}" title="${esc(r.description||'')}"><td class="pos l"><span>${r.rank}</span></td><td class="l"><span class="tmc tlink" data-team="${r.team.id}" role="link" tabindex="0">${rCrest(r.team)}<span class="nm" title="${esc(r.team.name)}">${esc(r.team.name)}</span>${liveCell(r)}</span></td><td class="pts">${r.points}</td><td>${r.all.played}</td><td>${r.all.win}</td><td>${r.all.draw}</td><td>${r.all.lose}</td><td>${r.goalsDiff>0?'+':''}${r.goalsDiff}</td></tr>`;}).join('')}</tbody></table></div></div>`).join('')}</div>
+   ${EST_LG.has(id)?`<div class="legend"><span><i style="background:var(--red)"></i>Classificação para o mata-mata</span><span><i style="background:transparent;box-shadow:inset 0 0 0 1.5px var(--red)"></i>Zona de rebaixamento</span></div>`:''}<div class="legend"${EST_LG.has(id)?' hidden':''}><span><i style="background:var(--red)"></i>${lib?'Oitavas de final (1º e 2º)':'Oitavas de final (1º)'}</span><span><i style="background:var(--ink)"></i>${lib?'Vai para a Sul-Americana (3º)':'Playoffs (2º)'}</span><span><i style="background:var(--line2)"></i>Eliminados</span></div>`;
   }
   return;
  }
@@ -3245,8 +3293,10 @@ function roundTxt(r){
  m=r.match(PHASE_RX);if(m)return `${phasePT(m[1])} · Rodada ${m[2]}`;
  m=r.match(/^(\d+)(st|nd|rd|th) Round(.*)$/i);if(m)return `${m[1]}ª fase${m[3].replace(/\s*-\s*1st Leg/i,' (ida)').replace(/\s*-\s*2nd Leg/i,' (volta)')}`;
  m=r.match(/^(\d+)(st|nd|rd|th) Qualifying Round/i);if(m)return `Qualificatória · ${m[1]}ª fase`;
- const map={'Knockout Round Play-offs':'Playoffs','Play-offs':'Playoffs','8th Finals':'Oitavas de final','Preliminary Round':'Fase preliminar','Round of 128':'64-avos de final','Round of 64':'32-avos de final','Round of 32':'16-avos de final','Extra Preliminary Round':'Fase preliminar extra','Qualifying Round':'Qualificatória','Round of 16':'Oitavas de final','Quarter-finals':'Quartas de final','Semi-finals':'Semifinal','Final':'Final','1st Round':'1ª fase','2nd Round':'2ª fase','3rd Round':'3ª fase','League Stage':'Fase de liga'};
- const leg=x=>x.replace(/\s*-\s*1st Leg/i,' (ida)').replace(/\s*-\s*2nd Leg/i,' (volta)');for(const k in map)if(r.startsWith(k))return leg(map[k]+r.slice(k.length));return leg(r);
+ // Copa Intercontinental: fases com nome próprio
+ if(/derby/i.test(r))return 'Derby das Américas';if(/challenger/i.test(r))return 'Copa Challenger';if(/africa|asia|pacific/i.test(r))return 'Copa África-Ásia-Pacífico';
+ const map={'Knockout Round Play-offs':'Playoffs','Play-offs':'Playoffs','Play-off':'Playoff','8th Finals':'Oitavas de final','Preliminary Round':'Fase preliminar','Round of 128':'64-avos de final','Round of 64':'32-avos de final','Round of 32':'16-avos de final','Extra Preliminary Round':'Fase preliminar extra','Qualifying Round':'Qualificatória','Round of 16':'Oitavas de final','Quarter-finals':'Quartas de final','Semi-finals':'Semifinal','Final':'Final','1st Round':'1ª fase','2nd Round':'2ª fase','3rd Round':'3ª fase','League Stage':'Fase de liga'};
+ const leg=x=>x.replace(/\s*-\s*1st Leg/i,' (ida)').replace(/\s*-\s*2nd Leg/i,' (volta)');for(const k in map)if(r.startsWith(k))return leg(map[k]+r.slice(k.length));m=r.match(/^(.+?)\s*-\s*(\d+)$/);if(m)return `${m[1]} · Rodada ${m[2]}`;return leg(r);
 }
 async function rDay(off){const d=new Date(today0);d.setDate(d.getDate()+off);const list=await apiGet('fixtures',{date:ymd(d),timezone:TZ,leagues:RL.map(l=>l.id).join(',')},off===0?12000:120000);return (list||[]).slice().sort((a,b)=>new Date(a.fixture.date)-new Date(b.fixture.date)||lgRank(a.league.id)-lgRank(b.league.id));}
 
@@ -4487,7 +4537,7 @@ RFORMATS.push(
 );
 RFORMATS.forEach(f=>{const n=f.need;f.need=c=>!c.pre&&!c.tab&&n(c);});RFORMATS.unshift(...PRE_FORMATS);
 /* ================= ESTÚDIO: POSTS DAS TABELAS DE CLASSIFICAÇÃO ================= */
-const cupZone=d=>{d=String(d||'');if(!d)return null;if(/round of 16|1\/8|eighth/i.test(d))return {k:'cko',c:'#2F7FE0',l:'Vaga direta nas oitavas'};if(/play ?-?offs?/i.test(d))return {k:'cpo',c:'#7FB2F0',l:'Vaga nos playoffs'};if(/europa league/i.test(d))return {k:'cel',c:'#F28C28',l:'Vaga na Europa League'};if(/conference/i.test(d))return {k:'cec',c:'#1FA45B',l:'Vaga na Conference League'};if(/sudamericana|sul-americana/i.test(d))return {k:'csu',c:'#F28C28',l:'Vaga na Sul-Americana'};if(/next round|knockout|final|advance|qualif|promotion/i.test(d))return {k:'cnx',c:'#2F7FE0',l:'Classificação para a próxima fase'};if(/elimin|relegation/i.test(d))return {k:'cout',c:'#E5283A',l:'Eliminação'};return null;};
+const cupZone=d=>{d=String(d||'');if(!d)return null;if(/round of 16|1\/8|eighth/i.test(d))return {k:'cko',c:'#2F7FE0',l:'Vaga direta nas oitavas'};if(/play ?-?offs?/i.test(d))return {k:'cpo',c:'#7FB2F0',l:'Vaga nos playoffs'};if(/europa league/i.test(d))return {k:'cel',c:'#F28C28',l:'Vaga na Europa League'};if(/conference/i.test(d))return {k:'cec',c:'#1FA45B',l:'Vaga na Conference League'};if(/sudamericana|sul-americana/i.test(d))return {k:'csu',c:'#F28C28',l:'Vaga na Sul-Americana'};if(/next round|knockout|final|advance|qualif|promotion/i.test(d))return {k:'cnx',c:'#2F7FE0',l:'Classificação para a próxima fase'};if(/relegation|rebaix/i.test(d))return {k:'crel',c:'#E5283A',l:'Rebaixamento'};if(/elimin/i.test(d))return {k:'cout',c:'#E5283A',l:'Eliminação'};return null;};
 const FORM_PT=s=>String(s||'').split('').slice(-5).map(c=>({W:'V',D:'E',L:'D'}[c]||'')).join('');
 const fPts=f=>[...String(f||'')].reduce((t,x)=>t+(x==='V'?3:x==='E'?1:0),0);
 async function ctxTab(id){
@@ -5030,7 +5080,7 @@ const isFriendly=s=>/friendl/i.test((s.league&&s.league.name)||'');
 const isCWC=s=>s.league&&(s.league.id===15||/club world cup/i.test(s.league.name||''));
 // estaduais (Mineiro, Carioca, Paulista...): o site ainda não acompanha, então ficam fora dos números de jogador
 const STATE_RX=/^(Mineiro|Carioca|Paulista|Ga[uú]cho|Baiano|Pernambucano|Cearense|Paranaense|Catarinense|Goiano|Paraense|Potiguar|Alagoano|Sergipano|Maranhense|Piauiense|Paraibano|Capixaba|Mato[- ]?Grossense|Sul[- ]Mato[- ]Grossense|Tocantinense|Amazonense|Acreano|Amapaense|Roraimense|Rondoniense|Brasiliense)\b/i;
-const isStateLg=s=>!!(s.league&&!RLmap[s.league.id]&&STATE_RX.test(s.league.name||''));
+const isStateLg=s=>!!(s.league&&(EST_LG.has(s.league.id)||(!RLmap[s.league.id]&&STATE_RX.test(s.league.name||''))));
 // competições de seleção (a busca por jogador traz tudo dele, inclusive a seleção): ficam sempre de fora
 const NAT_LG=new Set([1,4,5,6,7,9,10,21,22,29,30,31,32,33,34,37,480,536,960]);
 const isNational=s=>s.league&&(NAT_LG.has(s.league.id)||/world cup - qualification|nations league|euro championship|copa am[eé]rica|olympic/i.test(s.league.name||''));
@@ -5119,7 +5169,7 @@ function vennDefaults(){const LS=RL.map(l=>l.id);const lg=LS.includes(REAL.lgTab
  return {lg:String(lg),so:0,cr:[{k:'kp',min:null},{k:'sh',min:null},{k:'ds',min:null}],quiz:false};}
 async function vennRender(){
  const box=$('#st-venn-field');if(!box)return;RS.venn=RS.venn||vennDefaults();const V=RS.venn;
- const LS=RL.map(l=>l.id);if(!LS.includes(+V.lg))V.lg=String(LS[0]);
+ const LS=RL.filter(l=>l.g!=='est').map(l=>l.id);if(!LS.includes(+V.lg))V.lg=String(LS[0]);
  const y0=seasonFor(+V.lg);
  const lgOpts=LG_GROUPS.map(g=>{const ids=LS.filter(id=>lgGroupOf(id)===g.k);return ids.length?`<optgroup label="${esc(g.l)}">${ids.map(id=>`<option value="${id}">${esc(RLmap[id].name)}</option>`).join('')}</optgroup>`:'';}).join('');
  const stOpts=Object.entries(VENN_ST).map(([k,[l]])=>`<option value="${k}">${esc(l)}</option>`).join('');
@@ -5182,7 +5232,7 @@ const RANK_MAIN={pl:['g','as','ga','kp','sh','nota'],tm:['pts','gf','ga','cs','x
 function rankDefaults(){const V=vennDefaults();return {lg:V.lg,so:0,kind:'pl',m:'all',n:10,p90:false};}
 async function rankRender(){
  const box=$('#st-rank-field');if(!box)return;RS.rank=RS.rank||rankDefaults();const X=RS.rank;
- const LS=RL.map(l=>l.id);if(!LS.includes(+X.lg))X.lg=String(LS[0]);const y0=seasonFor(+X.lg);
+ const LS=RL.filter(l=>l.g!=='est').map(l=>l.id);if(!LS.includes(+X.lg))X.lg=String(LS[0]);const y0=seasonFor(+X.lg);
  const lgOpts=LG_GROUPS.map(g=>{const ids=LS.filter(id=>lgGroupOf(id)===g.k);return ids.length?`<optgroup label="${esc(g.l)}">${ids.map(id=>`<option value="${id}">${esc(RLmap[id].name)}</option>`).join('')}</optgroup>`:'';}).join('');
  const M=X.kind==='tm'?RANK_TM:RANK_PL;if(X.m!=='all'&&!M.some(m=>m.k===X.m))X.m='all';if(X.kind==='tm'&&X.n>20)X.n=20;
  const grpOpts=[...new Set(M.map(m=>m.grp))].map(g=>`<optgroup label="${esc(g)}">${M.filter(m=>m.grp===g).map(m=>`<option value="${m.k}">${esc(m.lab)}</option>`).join('')}</optgroup>`).join('');
@@ -5376,7 +5426,7 @@ async function cmpPlayers(team,lg,season){
 }
 async function cmpRender(){
  const box=$('#st-cmp-field');if(!box)return;
- const LS=RL.map(l=>l.id).filter(id=>TABLE_LG.includes(id)&&RLmap[id].g!=='sel');
+ const LS=RL.map(l=>l.id).filter(id=>TABLE_LG.includes(id)&&RLmap[id].g!=='sel'&&RLmap[id].g!=='est');
  RS.cmp=RS.cmp||{};const fav=[...FAV.times.values()];
  const lg0=String(LS.includes(REAL.lgTab)?REAL.lgTab:[...FAV.ligas].find(id=>LS.includes(id))||LS[0]);
  for(const s of ['a','b']){const x=RS.cmp[s]=RS.cmp[s]||{};if(!x.lg||!LS.includes(+x.lg))x.lg=lg0;x.so=cmpMulti(x)?String(x.so):Math.max(0,Math.min(CMP_SEASONS-1,+x.so||0));}
@@ -7775,6 +7825,10 @@ let start='partidas';const hsh=(location.hash||'').slice(1);
 if(VIEWS.includes(hsh))start=hsh;else if(/^jogo-\d+$/.test(hsh)){REAL.key=hsh.slice(5);REAL.tab='lance';start='centro';}else if(/^time-\d+$/.test(hsh)){TM.id=+hsh.slice(5);start='time';}else if(/^jogador-\d+$/.test(hsh)){PLP.id=+hsh.slice(8);start='jogador';}else if(/^liga-\d+$/.test(hsh)){LGP.id=+hsh.slice(5);LGP.season=RLmap[LGP.id]?null:null;start='liga';}else{try{const s=localStorage.getItem('telscore:view');if(s&&VIEWS.includes(s))start=s;}catch(e){}}
 (async()=>{
  renderClock();await Promise.all([bootReal(),bootSB(),contaBoot().catch(()=>{})]);applyMode();applySB();pushBoot().catch(()=>{});
+ // estaduais e Copa Intercontinental: ids vindos da API (guardados no aparelho por 6 h)
+ if(REAL.on){const c=xlgCached();if(c)xlgApply(c.list);
+  if(!c||Date.now()-c.t>21600000){let shown=false;const job=xlgLoad().then(ch=>{if(ch&&shown){const b=$('#more-lgs');if(b)b.dataset.ok='';if(view==='partidas')renderPartidasReal();else if(view==='ligas')renderLigasReal();}}).catch(()=>{});
+   await Promise.race([job,new Promise(r=>setTimeout(r,2500))]);shown=true;}}
  if(REAL.on)renderTickerReal();else renderTicker();
  show(start,false);
  setInterval(()=>{if(REAL.on)return;renderClock();ALL.forEach(m=>{if(m.off===0)m._d=null;});renderTicker();
