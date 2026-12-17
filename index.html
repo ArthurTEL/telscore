@@ -5797,13 +5797,21 @@ function pkListHTML(src,items,st,key){
  const q=norm(st.q);let L=items.filter(x=>(!q||q.split(' ').every(w=>x.q.includes(w))));
  if(st.f!=='all')L=L.filter(x=>src==='api'?(st.f==='fav'?x.fav:x.sec===st.f):x.g===st.f);
  if(st.lg&&src==='api')L=L.filter(x=>String(x.f.league.id)===st.lg);
- if(!L.length)return `<div class="pk-empty">Nada encontrado${st.q?` para “${esc(st.q)}”`:''}.</div>`;
+ // busca na API: últimos e próximos jogos dos times encontrados
+ let R='';
+ if(src==='api'&&q.length>=3&&st.r&&st.r.q===q){
+  const seen=new Set(L.map(x=>x.v));const RI=st.r.items.filter(x=>!seen.has(x.v));
+  if(st.r.busy)R=`<div class="pk-h">Procurando outros jogos de “${esc(st.q)}”…</div>`;
+  else if(RI.length)R=`<div class="pk-h">Outros jogos de ${esc(st.r.names)}</div>`+RI.map(x=>pkCard(src,x,false,key)).join('');
+  else if(!L.length)R=`<div class="pk-empty">Nenhum jogo encontrado para “${esc(st.q)}”. Confira o nome do time.</div>`;
+ }else if(src==='api'&&q.length>0&&q.length<3&&!L.length)R='<div class="pk-empty">Digite pelo menos 3 letras para buscar outros jogos do time.</div>';
+ if(!L.length&&!R)return `<div class="pk-empty">Nada encontrado${st.q?` para “${esc(st.q)}”`:''}.</div>`;
  const H={live:'<span class="dot pulse"></span>Ao vivo agora',hoje:'Hoje',enc:'Encerrados',prox:'Próximos jogos'};let last=null;
- return L.slice(0,200).map(x=>{const k=src==='api'?x.sec:x.g;const h=k!==last&&(src==='api'?H[k]:k)?`<div class="pk-h">${src==='api'?H[k]:esc(k)}</div>`:'';last=k;return h+pkCard(src,x,false,key);}).join('');
+ return L.slice(0,200).map(x=>{const k=src==='api'?x.sec:x.g;const h=k!==last&&(src==='api'?H[k]:k)?`<div class="pk-h">${src==='api'?H[k]:esc(k)}</div>`:'';last=k;return h+pkCard(src,x,false,key);}).join('')+R;
 }
 // o: box(), sel(), items(src), key(), setKey(v), after(v), ph{src:texto}
 function mkPicker(o){
- const st={open:false,q:'',f:'all',lg:'',src:''};
+ const st={open:false,q:'',f:'all',lg:'',src:'',r:null};let rT=null;
  const P={st};
  P.render=src=>{
   const box=o.box(),sel=o.sel();if(!box||!sel)return;
@@ -5816,9 +5824,24 @@ function mkPicker(o){
   if(!st.open){box.innerHTML=nav;return;}
   const F=pkFilters(src,items);if(st.f!=='all'&&!F.some(([k])=>k===st.f))st.f='all';
   const LG=src==='api'?pkLgChips(items):[];if(st.lg&&!LG.some(l=>l.id===st.lg))st.lg='';
-  box.innerHTML=(o.float?nav:'')+`<div class="pk-panel" role="dialog" aria-label="Escolher"><div class="pk-top"><input type="search" class="pk-q" placeholder="${esc((o.ph||{})[src]||'Buscar')}" value="${esc(st.q)}" autocomplete="off" aria-label="Buscar"><button type="button" class="btn sm" data-pkclose>Fechar</button></div>${F.length?`<div class="pk-f">${F.map(([k,l,c])=>`<button type="button" class="chip" aria-pressed="${st.f===k}" data-pkf="${esc(k)}">${esc(l)}<small>${c}</small></button>`).join('')}</div>`:''}${LG.length>1?`<div class="pk-f pk-lgs" aria-label="Campeonato"><button type="button" class="chip" aria-pressed="${!st.lg}" data-pklg="">Todas as ligas</button>${LG.map(l=>`<button type="button" class="chip" aria-pressed="${st.lg===l.id}" data-pklg="${esc(l.id)}"><img src="${esc(imgUrl(`https://media.api-sports.io/football/leagues/${l.id}.png`))}" alt="" loading="lazy" onerror="this.remove()">${esc(l.n)}<small>${l.c}</small></button>`).join('')}</div>`:''}<div class="pk-list">${pkListHTML(src,items,st,key)}</div><div class="pk-hint">Digite e aperte Enter para escolher o primeiro resultado · Esc fecha</div></div>`;
+  box.innerHTML=(o.float?nav:'')+`<div class="pk-panel" role="dialog" aria-label="Escolher"><div class="pk-top"><input type="search" class="pk-q" placeholder="${esc((o.ph||{})[src]||'Buscar')}" value="${esc(st.q)}" autocomplete="off" aria-label="Buscar"><button type="button" class="btn sm" data-pkclose>Fechar</button></div>${F.length?`<div class="pk-f">${F.map(([k,l,c])=>`<button type="button" class="chip" aria-pressed="${st.f===k}" data-pkf="${esc(k)}">${esc(l)}<small>${c}</small></button>`).join('')}</div>`:''}${LG.length>1?`<div class="pk-f pk-lgs" aria-label="Campeonato"><button type="button" class="chip" aria-pressed="${!st.lg}" data-pklg="">Todas as ligas</button>${LG.map(l=>`<button type="button" class="chip" aria-pressed="${st.lg===l.id}" data-pklg="${esc(l.id)}"><img src="${esc(imgUrl(`https://media.api-sports.io/football/leagues/${l.id}.png`))}" alt="" loading="lazy" onerror="this.remove()">${esc(l.n)}<small>${l.c}</small></button>`).join('')}</div>`:''}<div class="pk-list">${pkListHTML(src,items,st,key)}</div><div class="pk-hint">${src==='api'&&o.found?'Digite o nome de um time para achar também jogos de outros dias · ':''}Enter escolhe o primeiro · Esc fecha</div></div>`;
  };
- P.pick=v=>{st.open=false;st.q='';v=String(v);if(String(o.key())===v){P.render(st.src);return;}o.setKey(v);P.render(st.src);o.after&&o.after(v);};
+ // procura o time na API e traz os 10 últimos e os 3 próximos jogos de cada um (até 3 times)
+ P.remote=async q=>{
+  const term=q.replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim();if(term.length<3)return;
+  st.r={q,busy:true,items:[],names:'',fx:[]};const upd=()=>{if(st.open&&st.r&&st.r.q===q){const l=o.box()&&o.box().querySelector('.pk-list');if(l)l.innerHTML=pkListHTML(st.src,o.items(st.src),st,String(o.key()));}};upd();
+  try{
+   const tms=(await apiGet('teams',{search:term},86400000)||[]).map(x=>x.team).filter(Boolean);
+   const youth=/\b(u-?\d{2}|sub-?\d{2}|women|fem|ii|b)\b/i;
+   const pick=tms.filter(t=>youth.test(term)||!youth.test(t.name)).sort((a,b)=>(norm(b.name)===term)-(norm(a.name)===term)||(norm(b.name).startsWith(term))-(norm(a.name).startsWith(term))).slice(0,3);
+   const res=await Promise.allSettled(pick.flatMap(t=>[apiGet('fixtures',{team:t.id,last:10,timezone:TZ},600000),apiGet('fixtures',{team:t.id,next:3,timezone:TZ},600000)]));
+   const seen=new Set();const fx=res.filter(x=>x.status==='fulfilled').flatMap(x=>x.value||[]).filter(f=>f&&f.fixture&&!seen.has(f.fixture.id)&&seen.add(f.fixture.id));
+   fx.sort((a,b)=>new Date(b.fixture.date)-new Date(a.fixture.date));
+   if(st.r&&st.r.q===q)st.r={q,busy:false,fx,names:pick.map(t=>t.name).join(', ')||q,items:fx.map(f=>pkFixItems([f])[0])};
+  }catch(e){if(st.r&&st.r.q===q)st.r={q,busy:false,items:[],names:q,fx:[]};}
+  upd();
+ };
+ P.pick=v=>{v=String(v);const rf=st.r&&st.r.fx&&st.r.fx.find(f=>String(f.fixture.id)===v);if(rf&&o.found)o.found(rf);st.open=false;st.q='';if(String(o.key())===v){P.render(st.src);return;}o.setKey(v);P.render(st.src);o.after&&o.after(v);};
  P.wire=()=>{const box=o.box();if(!box||box.dataset.w)return;box.dataset.w='1';
   box.addEventListener('click',e=>{const t=e.target.closest('[data-pkopen],[data-pkv],[data-pkf],[data-pklg],[data-pkstep],[data-pkclose]');if(!t)return;
    if(t.dataset.pklg!=null){st.lg=t.dataset.pklg;P.render(st.src);return;}
@@ -5827,7 +5850,8 @@ function mkPicker(o){
    if(t.dataset.pkf!=null){st.f=t.dataset.pkf;P.render(st.src);return;}
    if(t.dataset.pkstep){const it=o.items(st.src);const i=it.findIndex(x=>x.v===String(o.key()));const n=it[i+(+t.dataset.pkstep)];if(n)P.pick(n.v);return;}
    if(t.dataset.pkv!=null)P.pick(t.dataset.pkv);});
-  box.addEventListener('input',e=>{if(!e.target.classList.contains('pk-q'))return;st.q=e.target.value;const l=box.querySelector('.pk-list');if(l)l.innerHTML=pkListHTML(st.src,o.items(st.src),st,String(o.key()));});
+  box.addEventListener('input',e=>{if(!e.target.classList.contains('pk-q'))return;st.q=e.target.value;const l=box.querySelector('.pk-list');if(l)l.innerHTML=pkListHTML(st.src,o.items(st.src),st,String(o.key()));
+   clearTimeout(rT);const q=norm(st.q);if(st.src==='api'&&o.found&&q.length>=3&&!(st.r&&st.r.q===q))rT=setTimeout(()=>{if(norm(st.q)===q)P.remote(q);},450);});
   box.addEventListener('keydown',e=>{if(e.key==='Escape'){st.open=false;P.render(st.src);return;}if(e.key==='Enter'&&e.target.classList.contains('pk-q')){e.preventDefault();const b=box.querySelector('.pk-list [data-pkv]');if(b)P.pick(b.dataset.pkv);}});
   document.addEventListener('click',e=>{if(st.open&&!e.target.closest('.pk')&&document.body.contains(e.target)){st.open=false;P.render(st.src);}});
  };
@@ -5836,7 +5860,8 @@ function mkPicker(o){
 // Estúdio
 const STPK=mkPicker({box:()=>$('#st-pick'),sel:()=>$('#st-match'),
  items:src=>src==='api'?pkFixItems(RS.list):pkOptItems($('#st-match')),
- key:()=>RS.key,setKey:v=>{$('#st-match').value=v;RS.key=v;},after:()=>$('#st-match').dispatchEvent(new Event('change',{bubbles:true})),
+ key:()=>RS.key,setKey:v=>{const sel=$('#st-match');if(![...sel.options].some(o=>o.value===v))sel.insertAdjacentHTML('beforeend',`<option value="${esc(v)}">${esc(v)}</option>`);sel.value=v;RS.key=v;},
+ found:f=>{RS.extra=[f,...(RS.extra||[]).filter(x=>x.fixture.id!==f.fixture.id)].slice(0,10);if(!(RS.list||[]).some(x=>x.fixture.id===f.fixture.id))RS.list=[f,...(RS.list||[])];},after:()=>$('#st-match').dispatchEvent(new Event('change',{bubbles:true})),
  ph:{api:'Buscar time ou campeonato',tab:'Buscar liga',time:'Buscar time',sb:'Buscar partida'}});
 const PK=STPK.st;
 function stPickRender(src){const box=$('#st-pick'),sel=$('#st-match');if(!box||!sel)return;
@@ -5846,7 +5871,8 @@ function pkWire(){STPK.wire();}
 const LBPK=mkPicker({box:()=>$('#lab-pick'),sel:()=>$('#lab-match'),
  items:src=>src==='api'?pkFixItems(LV.list||[]):pkOptItems($('#lab-match')),
  key:()=>labSrc()==='live'?LV.key:SB.match,
- setKey:v=>{$('#lab-match').value=v;if(labSrc()==='live')LV.key=v;else SB.match=v;},
+ setKey:v=>{const sel=$('#lab-match');if(![...sel.options].some(o=>o.value===v))sel.insertAdjacentHTML('beforeend',`<option value="${esc(v)}">${esc(v)}</option>`);sel.value=v;if(labSrc()==='live')LV.key=v;else SB.match=v;},
+ found:f=>{if(!(LV.list||[]).some(x=>x.fixture.id===f.fixture.id))LV.list=[f,...(LV.list||[])];},
  after:()=>$('#lab-match').dispatchEvent(new Event('change',{bubbles:true})),
  ph:{api:'Buscar time ou campeonato',sb:'Buscar time ou fase'},float:true});
 function labPickRender(){const box=$('#lab-pick'),sel=$('#lab-match');if(!box||!sel)return;
@@ -5887,9 +5913,9 @@ async function renderStudioReal(){
    const seen=new Set();const all=days.filter(x=>x.status==='fulfilled').flatMap(x=>x.value).filter(f=>!seen.has(f.fixture.id)&&seen.add(f.fixture.id));
    const played=all.filter(f=>['live','ft'].includes(rStatus(f).k)).sort((x,y)=>(rStatus(y).k==='live')-(rStatus(x).k==='live')||new Date(y.fixture.date)-new Date(x.fixture.date));
    const next=all.filter(f=>rStatus(f).k==='pre'&&new Date(f.fixture.date)>Date.now()-3*3600000).sort((x,y)=>new Date(x.fixture.date)-new Date(y.fixture.date));
-   const list=[...played,...next];RS.list=list;
+   const extra=(RS.extra||[]).filter(f=>!seen.has(f.fixture.id));const list=[...extra,...played,...next];RS.list=list;
    if(!list.length){sel.innerHTML='';stOut.innerHTML='<div class="empty">Nenhum jogo nos últimos dias nem nos próximos 7 dias nas ligas acompanhadas.'+(SB.on?' Experimente o arquivo histórico.':'')+'</div>';$('#st-raw').value='';return;}
-   if(!RS.key||!list.some(f=>String(f.fixture.id)===RS.key))RS.key=String((played[0]||next[0]).fixture.id);
+   if(!RS.key||!list.some(f=>String(f.fixture.id)===RS.key))RS.key=String((played[0]||next[0]||list[0]).fixture.id);
    const dl=f=>{const d=new Date(f.fixture.date);const t=new Date(NOW());const tm=new Date(t);tm.setDate(tm.getDate()+1);return ymd(d)===ymd(t)?'hoje':ymd(d)===ymd(tm)?'amanhã':shortDate(d);};
    const optP=f=>`<option value="${f.fixture.id}">${esc(f.teams.home.name)} ${f.goals.home}×${f.goals.away} ${esc(f.teams.away.name)} · ${rStatus(f).k==='live'?'ao vivo':shortDate(new Date(f.fixture.date))}</option>`;
    const optN=f=>`<option value="${f.fixture.id}">${esc(f.teams.home.name)} × ${esc(f.teams.away.name)} · ${dl(f)} ${hhmm(new Date(f.fixture.date))}</option>`;
